@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="전도 일지">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<title>전도 일지</title>
+<script>
+  // Apps Script 웹 앱 URL을 따옴표 안에 붙여 넣으세요. 비워 두면 체험 모드(저장 안 됨)로 열려요.
+  window.JEONDO_API = "";
+</script>
+<style>
+:root{
+  --bg:#FFFFFF; --fill:#F2F4F6; --line:#E5E8EB; --line2:#F2F4F6; --field:#D1D6DB;
+  --ink:#191F28; --ink2:#333D4B; --sub:#6B7684; --sub2:#4E5968; --chev:#B0B8C1;
+  --accent:#C2410C; --accent-soft:#FFF1EB; --danger:#C62828; --ok:#1E6B34; --ok-bg:#EAF6EC;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit;text-decoration:none}
+[hidden]{display:none!important}
+.tn{font-variant-numeric:tabular-nums}
+.sub{color:var(--sub)}
+.page{max-width:560px;margin:0 auto;min-height:100vh;padding-top:var(--safe-t);padding-bottom:calc(100px + var(--safe-b))}
+.pad{padding-left:20px;padding-right:20px}
+.band{height:12px;background:var(--fill)}
+
+/* 상단 바: 왼쪽 뒤로, 가운데 제목, 오른쪽 동작 */
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:52px;padding:0 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:4}
+.nav.flat{border-bottom:0}
+.nav .l{justify-self:start;padding:10px 8px;font-size:16px}
+.nav .t{font-size:17px;font-weight:700;text-align:center;white-space:nowrap}
+.nav .r{justify-self:end;padding:10px 8px;font-size:16px;color:var(--sub2)}
+.nav .r.go{color:var(--accent);font-weight:700}
+
+/* 버튼 3단계 */
+.btn{height:56px;border-radius:16px;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.sec{background:var(--fill);color:var(--ink);font-size:16px;font-weight:600}
+.btn:disabled{opacity:.45}
+.sbtn{height:36px;padding:0 12px;border-radius:8px;background:var(--fill);font-size:14px;font-weight:600;white-space:nowrap}
+.sbtn.acc{background:var(--accent-soft);color:var(--accent)}
+.dot{width:10px;height:10px;border-radius:50%;background:#fff}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(14px + var(--safe-b));z-index:5}
+.dock .in{max-width:560px;margin:0 auto;padding:0 20px;display:flex;gap:8px}
+.dock .sec{width:96px;flex:none}
+.dock .pri{flex:1}
+.dock .note{font-size:13px;color:var(--sub);margin:0 0 10px}
+
+/* 처음 화면 */
+.head{padding:20px 20px 14px}
+.head .date{font-size:13px;color:var(--sub)}
+.head .row{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+.head h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em}
+.sec-t{font-size:15px;font-weight:700}
+.sec-t em{font-style:normal;color:var(--accent)}
+.todo{display:flex;align-items:center;gap:12px;padding:12px 0}
+.todo .who{font-weight:600}
+.todo .what{font-size:14px;color:var(--sub)}
+.tabs{display:flex;gap:22px;padding:0 20px;border-bottom:1px solid var(--line)}
+.tabs button{padding:14px 0 12px;margin-bottom:-1px;font-size:16px;color:var(--sub);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.search{width:100%;height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--fill);font-size:16px;outline:none}
+.pend{display:flex;align-items:center;gap:10px;width:calc(100% - 40px);margin:12px 20px 0;padding:14px 16px;border-radius:12px;background:var(--accent-soft);text-align:left}
+.pend b{color:var(--accent)}
+.list{list-style:none;margin:0;padding:0 20px}
+.item{width:100%;display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line2);text-align:left}
+.list li:last-child .item{border-bottom:0}
+.item .body{flex:1;min-width:0}
+.item .name{font-size:17px;font-weight:700}
+.item .text{display:block;margin-top:3px;font-size:15px;color:var(--ink2);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item .meta{display:block;margin-top:3px;font-size:13px;color:var(--sub)}
+.chev{font-size:20px;color:var(--chev);flex:none;line-height:1}
+.tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;vertical-align:2px}
+.empty{padding:36px 20px;color:var(--sub)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.demo{margin:0 20px 12px;padding:10px 12px;border-radius:12px;background:#FFF8DB;color:#5C4A00;font-size:13px}
+
+/* 기사님 */
+.dhead{padding:8px 20px 0}
+.dhead h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.25}
+.dhead .traits{margin-top:6px;font-size:15px;color:var(--sub2)}
+.dhead .meta{margin-top:2px;font-size:13px;color:var(--sub)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:18px 20px 20px}
+.trio .b{height:48px;border-radius:12px;background:var(--fill);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.trio .b.acc{background:var(--accent-soft);color:var(--accent)}
+.trio .b[aria-disabled=true]{opacity:.4;pointer-events:none}
+.swrow{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;font-size:16px}
+.sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;margin:0;border-radius:999px;background:var(--line);position:relative;transition:background .15s;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+.sw:checked{background:var(--accent)} .sw:checked::after{left:22px}
+.kv{padding:0 20px 20px}
+.kv .k{font-size:13px;font-weight:600;color:var(--sub)}
+.kv .v{margin-top:4px;white-space:pre-wrap;line-height:1.55}
+.kv .k + .v + .k{margin-top:14px}
+.recs{padding:0 20px}
+.rec{border-bottom:1px solid var(--line2)}
+.rec:last-child{border-bottom:0}
+.rec summary{list-style:none;display:flex;gap:14px;align-items:flex-start;padding:14px 0;cursor:pointer}
+.rec summary::-webkit-details-marker{display:none}
+.when{width:44px;flex:none;font-size:13px;line-height:1.4;color:var(--sub)}
+.when b{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+.rec .main{flex:1;min-width:0}
+.rec .sum{font-weight:600}
+.rec .route{margin-top:2px;font-size:14px;color:var(--sub)}
+.rec .chev{transition:transform .15s;margin-top:2px}
+.rec[open] .chev{transform:rotate(90deg)}
+.rec .more{padding:0 0 16px 58px}
+.rec .f{margin-top:10px}
+.rec .f .k{font-size:12px;font-weight:600;color:var(--sub)}
+.rec .f .v{white-space:pre-wrap;font-size:15px;line-height:1.55;color:var(--ink2)}
+.rec .acts{display:flex;gap:8px;margin-top:14px}
+.msgrow{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line2)}
+.bubble{flex:1;min-width:0;padding:10px 12px;border-radius:12px;background:var(--fill)}
+.bubble .k{font-size:12px;font-weight:600;color:var(--sub2)}
+.bubble .v{white-space:pre-wrap;font-size:15px;line-height:1.5}
+.msgrow .x{font-size:13px;color:var(--sub);padding:4px 0 4px 4px}
+
+/* 폼 */
+.form{padding:20px 20px 24px;display:flex;flex-direction:column;gap:16px}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--sub2)}
+.in-f{width:100%;min-height:50px;padding:13px 14px;border:1px solid var(--field);border-radius:12px;background:#fff;font-size:16px;font-weight:400;color:var(--ink);line-height:1.5;outline:none}
+textarea.in-f{resize:none;display:block}
+.in-f:focus{border-color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.segc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:3px;border-radius:10px;background:var(--fill)}
+.segc button{height:36px;border-radius:8px;font-size:14px;color:var(--sub2)}
+.segc button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.meta-line{padding:14px 20px 18px;font-size:14px;color:var(--sub)}
+.status{margin-top:6px;font-size:14px}
+.status.err{color:var(--danger)}
+.status button{margin-left:6px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit}
+.prog{height:3px;background:var(--fill);border-radius:2px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:30%;background:var(--accent);animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+.picks{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto}
+.picks button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2);text-align:left}
+.picked{display:flex;align-items:center;gap:10px;margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--fill)}
+.picked b{flex:1}
+.linerow{width:100%;display:flex;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line2);text-align:left;font-size:16px}
+.linerow span:first-child{flex:1}
+.linerow.danger{color:var(--danger);border-bottom:0}
+
+/* 녹음 */
+.recview{position:fixed;inset:0;background:#111;color:#fff;z-index:20;display:flex;flex-direction:column;padding:calc(28px + var(--safe-t)) 24px calc(24px + var(--safe-b))}
+.recview .who{font-size:15px;color:#A1A1A6}
+.recview .time{margin-top:15vh;font-size:88px;font-weight:300;line-height:1;letter-spacing:-.03em}
+.recview .lim{margin-top:10px;font-size:14px;color:#8E8E93;min-height:21px}
+.recview .lim.warn{color:#FF9F6B}
+.meter{height:4px;margin-top:30px;border-radius:2px;background:#2C2C2E;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#fff;transition:width .08s}
+.recview .say{margin-top:36px;font-size:13px;font-weight:700;color:#8E8E93}
+.recview ol{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:16px;color:#D1D1D6}
+.recview ol span{display:inline-block;width:24px;color:#8E8E93}
+.recview .note{margin-top:auto;font-size:13px;line-height:1.5;color:#8E8E93}
+.recview .stop{margin-top:16px;height:56px;border-radius:16px;background:var(--accent);color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
+.recview .stop i{width:14px;height:14px;border-radius:3px;background:#fff}
+.recview .cancel{margin-top:6px;height:44px;font-size:15px;color:#A1A1A6}
+
+/* 단체 문자 */
+.ck{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:0;border-radius:50%;border:2px solid var(--field);background:#fff;position:relative;flex:none}
+.ck:checked{border-color:var(--accent);background:var(--accent)}
+.ck:checked::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ck:disabled{background:var(--fill);border-color:var(--line)}
+.sel{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line2)}
+.sel .n{display:block;font-weight:600}
+.sel .m{display:block;font-size:13px;color:var(--sub)}
+.sel.off{color:var(--sub)}
+.pv{padding:12px 0;border-bottom:1px solid var(--line2)}
+.pv:last-child{border-bottom:0}
+.pv .to{font-size:13px;color:var(--sub)}
+.pv .tx{margin-top:2px;font-size:15px;line-height:1.5;white-space:pre-wrap}
+.progress{height:3px;background:var(--fill)}
+.progress i{display:block;height:100%;background:var(--accent)}
+.sendhead{padding:32px 20px 24px}
+.sendhead .lbl{font-size:15px;color:var(--sub)}
+.sendhead h1{margin:4px 0 0;font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.25}
+.say-bubble{margin-top:20px;padding:14px 16px;border-radius:16px 16px 16px 4px;background:var(--fill);font-size:15px;line-height:1.6;white-space:pre-wrap}
+.qrow{display:flex;align-items:center;padding:14px 0;border-bottom:1px solid var(--line2);font-size:16px}
+.qrow span:first-child{flex:1}
+.st{padding:2px 8px;border-radius:4px;font-size:13px;font-weight:600}
+.st.ok{background:var(--ok-bg);color:var(--ok)}
+.st.now{background:var(--accent-soft);color:var(--accent)}
+.st.skip{background:var(--fill);color:var(--sub2)}
+
+/* 시트 */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:flex-end}
+.sheet{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:20px 0 calc(16px + var(--safe-b));max-height:92vh;overflow:auto}
+.sheet .in{max-width:560px;margin:0 auto;padding:0 20px}
+.sheet h3{margin:0;font-size:19px;font-weight:700}
+.sheet .row2{display:flex;gap:8px;margin-top:14px}
+.sheet .row2 .sec{width:96px;flex:none}
+.sheet .row2 .pri{flex:1}
+
+/* 잠금 */
+.lock{max-width:400px;margin:0 auto;padding:22vh 24px 0}
+.lock h1{margin:0;font-size:26px;font-weight:700}
+.lock input{margin:24px 0 10px;letter-spacing:.3em;font-size:22px}
+.lock .err{color:var(--danger);font-size:14px;margin-bottom:10px}
+.lock .btn{width:100%}
+
+.toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-b));transform:translateX(-50%);background:rgba(25,31,40,.92);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;z-index:40;max-width:88vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+"use strict";
+/* ───────────────── 기본 ───────────────── */
+const API = (window.JEONDO_API || "").trim();
+const DEMO = !API;
+const $ = (s, el = document) => el.querySelector(s);
+const app = $("#app");
+const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const MAX_SEC = 300; // 녹음 최대 5분
+const CHEV = '<span class="chev" aria-hidden="true">›</span>';
+
+const S = {
+  pin: localStorage.getItem("jd_pin") || "",
+  drivers: [], records: [],
+  view: "lock", tab: "drivers", q: "",
+  driverId: null, ed: null, pending: [],
+  group: null, // { ids:[], text, queue:[{id,status}], i }
+};
+
+function toast(msg, ms = 2200) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
+}
+
+const ERR = {
+  bad_pin: "PIN이 맞지 않아요.",
+  pin_locked: "여러 번 틀려서 15분 동안 잠겼어요.",
+  no_pin_set: "서버에 PIN이 없어요. 스크립트 속성에 PIN을 넣어 주세요.",
+  no_api_key: "서버에 GEMINI_API_KEY가 없어요. 스크립트 속성을 확인해 주세요.",
+  audio_too_long: "녹음이 너무 길어요(5분까지).",
+  no_audio: "녹음이 비어 있어요.",
+};
+function errText(e) {
+  const m = String(e && e.message || e);
+  if (ERR[m]) return ERR[m];
+  if (/gemini_429/.test(m)) return "Gemini 무료 한도를 잠시 넘었어요. 1~2분 뒤 다시 받아 적기를 눌러 주세요.";
+  if (/gemini_(400|403)/.test(m)) return "Gemini 키나 요청에 문제가 있어요: " + m.replace(/^gemini_\d+: /, "");
+  if (/gemini_/.test(m)) return "Gemini가 응답하지 않았어요. 잠시 뒤 다시 해 주세요.";
+  if (/Failed to fetch|NetworkError|Load failed|http_/.test(m)) return "인터넷 연결이 안 돼요. 녹음은 이 폰에 남아 있어요.";
+  if (/sheet_missing/.test(m)) return "시트 탭이 없어요. Apps Script에서 setup을 실행해 주세요.";
+  return "문제가 생겼어요: " + m;
+}
+
+/* ───────────────── 서버 ───────────────── */
+async function call(action, data = {}) {
+  if (DEMO) return Demo.call(action, data);
+  const res = await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ pin: S.pin, action }, data)),
+  });
+  if (!res.ok) throw new Error("http_" + res.status);
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || "unknown");
+  return j;
+}
+
+// 체험 모드: API 주소를 넣기 전, 화면을 미리 보는 용도. 아무것도 저장하지 않음
+const Demo = {
+  n: 0,
+  d: [
+    { id: "d1", name: "예시", phone: "010-0000-0000", traits: "체험용 예시, 60대, 개인택시", praying: "Y", createdAt: "2026-12-01 10:00" },
+    { id: "d2", name: "보기", phone: "010-0000-0001", traits: "50대, 법인택시", praying: "", createdAt: "2026-12-03 10:00" },
+  ],
+  r: [
+    { id: "r1", driverId: "d1", type: "만남", at: "2026-12-01 09:40", route: "예시 출발 → 예시 도착", summary: "체험 모드 예시 기록이에요", talk: "- 실제 기록은 API 주소를 넣은 뒤 저장돼요", response: "", prayer: "- 예시 기도제목", next: "예시: 다음 주에 안부 문자", message: "", transcript: "", createdAt: "2026-12-01 10:00" },
+    { id: "r2", driverId: "d2", type: "만남", at: "2026-12-03 09:40", route: "", summary: "두 번째 예시 기록", talk: "", response: "", prayer: "", next: "", message: "", transcript: "", createdAt: "2026-12-03 10:00" },
+  ],
+  id(p) { return p + Date.now() + "_" + (++this.n); },
+  async call(action, x) {
+    await new Promise(r => setTimeout(r, 200));
+    if (action === "load" || action === "ping") return { ok: true, drivers: this.d.map(o => ({ ...o })), records: this.r.map(o => ({ ...o })) };
+    if (action === "transcribe") {
+      window.__lastAudio = x.audio;
+      await new Promise(r => setTimeout(r, 1200));
+      return { ok: true, result: { transcript: "(체험 모드라 실제로 받아 적지 않았어요. 녹음 " + Math.round(x.audio.length * 3 / 4 / 32000) + "초)", summary: "체험 모드 예시 요약", route: "", traits: "", talk: "- 체험 모드에서는 받아 적는 대신 이 글이 들어가요", response: "", prayer: "", next: "", message: "기사님, 오늘 태워 주셔서 감사했어요. 평안한 저녁 되세요.", model: "demo" } };
+    }
+    if (action === "saveDriver") { const d = { ...x.driver }; d.id = d.id || this.id("d"); d.createdAt = d.createdAt || nowStr(); this.d = this.d.filter(o => o.id !== d.id).concat(d); return { ok: true, driver: d }; }
+    if (action === "saveRecord") {
+      let driver = null;
+      if (x.driver) { driver = (await this.call("saveDriver", { driver: x.driver })).driver; x.record.driverId = driver.id; }
+      const r = { ...x.record }; r.id = r.id || this.id("r"); r.type = r.type || "만남"; r.createdAt = r.createdAt || nowStr();
+      this.r = this.r.filter(o => o.id !== r.id).concat(r); return { ok: true, record: r, driver };
+    }
+    if (action === "deleteRecord") { this.r = this.r.filter(o => o.id !== x.id); return { ok: true }; }
+    return { ok: false, error: "unknown_action" };
+  },
+};
+
+/* ───────────────── 날짜 ───────────────── */
+const pad = n => String(n).padStart(2, "0");
+function nowStr(d = new Date()) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+const toLocalInput = s => (s || nowStr()).replace(" ", "T").slice(0, 16);
+const fromLocalInput = s => (s || "").replace("T", " ").slice(0, 16) || nowStr();
+const WD = "일월화수목금토";
+function parse(s) { const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null; }
+function dShort(s) { const d = parse(s); if (!d) return ""; const y = d.getFullYear() !== new Date().getFullYear() ? String(d.getFullYear()).slice(2) + "." : ""; return `${y}${d.getMonth() + 1}.${pad(d.getDate())}`; }
+function dTime(s) { const d = parse(s); return d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : ""; }
+function dFull(s) { const d = parse(s); return d ? `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${WD[d.getDay()]})` : ""; }
+function dToday() { const d = new Date(); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`; }
+
+/* ───────────────── 데이터 도우미 ───────────────── */
+const driverById = id => S.drivers.find(d => d.id === id);
+const recsOf = id => S.records.filter(r => r.driverId === id).sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+const meetsOf = id => recsOf(id).filter(r => r.type !== "문자");
+const lastAt = d => { const r = recsOf(d.id)[0]; return (r && r.at) || d.createdAt || ""; };
+const displayName = d => (d && d.name ? d.name + " 기사님" : "이름 모르는 기사님");
+const telOf = d => ((d && d.phone) || "").replace(/[^\d+]/g, "");
+function maskName(d) {
+  if (!d || !d.name) return "기사님";
+  const n = d.name.trim();
+  return (n.length <= 1 ? n : n[0] + "○".repeat(Math.min(n.length - 1, 2))) + " 기사님";
+}
+const latestWith = (id, k) => meetsOf(id).find(r => (r[k] || "").trim());
+// 다음 할 일: 가장 최근 만남의 '다음 할 일'. 그 뒤로 문자를 보냈으면 끝난 것으로 봄
+function todos() {
+  return S.drivers.map(d => {
+    const rs = recsOf(d.id), m = rs.find(r => r.type !== "문자");
+    if (!m || !(m.next || "").trim()) return null;
+    if (rs.some(r => r.type === "문자" && (r.at || "") > (m.at || ""))) return null;
+    return { d, m };
+  }).filter(Boolean).sort((a, b) => (b.m.at || "").localeCompare(a.m.at || ""));
+}
+function cacheSave() { if (DEMO) return; try { localStorage.setItem("jd_cache", JSON.stringify({ d: S.drivers, r: S.records })); } catch (e) {} }
+function cacheLoad() { if (DEMO) return false; try { const c = JSON.parse(localStorage.getItem("jd_cache") || "null"); if (c) { S.drivers = c.d || []; S.records = c.r || []; return true; } } catch (e) {} return false; }
+function upsertLocal(arr, obj) { const i = arr.findIndex(o => o.id === obj.id); if (i >= 0) arr[i] = obj; else arr.push(obj); }
+
+/* ───────────────── 이 폰에 남겨 두는 녹음·작성 중 기록 (IndexedDB) ───────────────── */
+const Pending = {
+  db: null,
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const rq = indexedDB.open("jeondo", 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore("pending", { keyPath: "id" });
+      rq.onsuccess = () => { this.db = rq.result; res(this.db); };
+      rq.onerror = () => rej(rq.error);
+    });
+  },
+  async tx(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction("pending", mode); const st = t.objectStore("pending");
+      const out = fn(st); t.oncomplete = () => res(out instanceof IDBRequest ? out.result : out); t.onerror = () => rej(t.error);
+    });
+  },
+  put(p) { return this.tx("readwrite", st => st.put(p)); },
+  get(id) { return this.tx("readonly", st => st.get(id)); },
+  del(id) { return this.tx("readwrite", st => st.delete(id)); },
+  all() { return this.tx("readonly", st => st.getAll()); },
+};
+async function refreshPending() {
+  try { S.pending = (await Pending.all()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); } catch (e) { S.pending = []; }
+}
+
+/* ───────────────── 녹음 (16kHz 모노 WAV) ───────────────── */
+const Rec = {
+  on: false, level: 0, samples: 0, rate: 16000,
+  async start() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    if (ctx.state === "suspended") await ctx.resume();
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const outRate = Math.min(16000, ctx.sampleRate), ratio = ctx.sampleRate / outRate;
+    const chunks = []; let cur = new Int16Array(outRate), len = 0, edge = ratio, acc = 0, cnt = 0, n = 0;
+    this.rate = outRate; this.samples = 0; this.level = 0;
+    proc.onaudioprocess = e => {
+      const d = e.inputBuffer.getChannelData(0); let sq = 0;
+      for (let i = 0; i < d.length; i++) {
+        const s = d[i]; sq += s * s; acc += s; cnt++; n++;
+        if (n >= edge) { // 구간 평균으로 줄여 담기
+          let v = acc / cnt; v = v > 1 ? 1 : v < -1 ? -1 : v;
+          cur[len++] = v < 0 ? v * 0x8000 : v * 0x7fff;
+          if (len === cur.length) { chunks.push(cur); cur = new Int16Array(outRate); len = 0; }
+          acc = 0; cnt = 0; edge += ratio;
+        }
+      }
+      this.level = Math.sqrt(sq / d.length);
+      this.samples = chunks.length * outRate + len;
+    };
+    src.connect(proc); proc.connect(ctx.destination);
+    this._ = { stream, ctx, src, proc, chunks, tail: () => cur.subarray(0, len) };
+    this.on = true;
+    try { this.wake = await navigator.wakeLock.request("screen"); } catch (e) { this.wake = null; }
+  },
+  async stop() {
+    if (!this._) return null;
+    const { stream, ctx, src, proc, chunks, tail } = this._;
+    proc.onaudioprocess = null;
+    try { src.disconnect(); proc.disconnect(); } catch (e) {}
+    stream.getTracks().forEach(t => t.stop());
+    try { await ctx.close(); } catch (e) {}
+    try { this.wake && this.wake.release(); } catch (e) {}
+    this.on = false; this._ = null;
+    const parts = chunks.concat([tail()]);
+    const total = parts.reduce((a, p) => a + p.length, 0);
+    const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + total * 2, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, this.rate, true); v.setUint32(28, this.rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, "data"); v.setUint32(40, total * 2, true);
+    const out = new Int16Array(buf, 44); let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return { wav: buf, seconds: total / this.rate };
+  },
+};
+
+function abToBase64(ab) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(",")[1] || "");
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(new Blob([ab], { type: "audio/wav" }));
+  });
+}
+
+/* ───────────────── 화면: 잠금 ───────────────── */
+function renderLock(msg = "") {
+  S.view = "lock";
+  app.innerHTML = `
+  <div class="lock">
+    <h1>전도 일지</h1>
+    <div class="sub">PIN을 넣어 주세요.</div>
+    <form id="lockf"><input class="in-f" id="pin" type="password" inputmode="numeric" autocomplete="current-password" aria-label="PIN">
+    ${msg ? `<div class="err">${h(msg)}</div>` : ""}
+    <button class="btn pri" type="submit">열기</button></form>
+  </div>`;
+  $("#pin").focus();
+  $("#lockf").onsubmit = async e => {
+    e.preventDefault();
+    const v = $("#pin").value.trim(); if (!v) return;
+    S.pin = v;
+    const b = $("#lockf .btn"); b.disabled = true; b.textContent = "여는 중…";
+    try { await loadAll(); localStorage.setItem("jd_pin", v); go("home"); }
+    catch (err) { S.pin = ""; renderLock(errText(err)); }
+  };
+}
+
+async function loadAll() {
+  const j = await call("load");
+  S.drivers = j.drivers || []; S.records = j.records || [];
+  cacheSave();
+}
+
+/* ───────────────── 화면 전환 ───────────────── */
+function go(view, opt = {}) {
+  S.view = view;
+  Object.assign(S, opt);
+  window.scrollTo(0, 0);
+  render();
+}
+async function render() {
+  const v = S.view;
+  if (v === "home") { await refreshPending(); renderHome(); }
+  else if (v === "driver") renderDriver();
+  else if (v === "editor") renderEditor();
+  else if (v === "driverEdit") renderDriverEdit();
+  else if (v === "select") renderSelect();
+  else if (v === "compose") renderCompose();
+  else if (v === "sending") renderSending();
+  else renderLock();
+}
+
+/* ───────────────── 화면: 처음 ───────────────── */
+function rowHTML(d) {
+  const ms = meetsOf(d.id), latest = ms[0];
+  return `<li><button class="item" data-open="${h(d.id)}">
+    <span class="body">
+      <span class="name">${h(displayName(d))}</span>${d.praying === "Y" ? '<span class="tag">기도 중</span>' : ""}
+      ${latest && (latest.summary || latest.talk) ? `<span class="text">${h(latest.summary || latest.talk)}</span>` : ""}
+      <span class="meta tn">${h(dShort(lastAt(d)))} · 만남 ${ms.length}${d.traits ? " · " + h(d.traits) : ""}</span>
+    </span>${CHEV}</button></li>`;
+}
+function homeList() {
+  const q = S.q.trim();
+  let list = S.drivers.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a)));
+  if (q) list = list.filter(d => [d.name, d.phone, d.traits].concat(recsOf(d.id).map(r => [r.summary, r.route, r.talk, r.prayer, r.response].join(" "))).join(" ").includes(q));
+  if (list.length) return `<ul class="list">${list.map(rowHTML).join("")}</ul>`;
+  return q ? `<div class="empty">'${h(q)}'로 찾은 기사님이 없어요.</div>`
+    : `<div class="empty"><b>아직 기록이 없어요</b>택시에서 내린 뒤 '녹음으로 기록'을 누르고 1~3분 동안 말해 보세요. 받아 적은 글이 칸마다 정리돼요.</div>`;
+}
+function prayerList() {
+  const items = S.drivers.map(d => ({ d, r: latestWith(d.id, "prayer") }))
+    .filter(x => x.r || x.d.praying === "Y")
+    .sort((a, b) => (b.d.praying === "Y") - (a.d.praying === "Y") || lastAt(b.d).localeCompare(lastAt(a.d)));
+  if (!items.length) return `<div class="empty"><b>기도제목이 없어요</b>기록에 기도제목을 적거나 기사님 화면에서 '기도 중'을 켜면 여기에 모여요.</div>`;
+  return `<div class="pad" style="padding-top:12px"><button class="sbtn" data-act="sharePrayer">기도제목 공유 (이름 가림)</button></div>
+    <ul class="list">${items.map(x => `<li><button class="item" data-open="${h(x.d.id)}"><span class="body">
+      <span class="name">${h(displayName(x.d))}</span>${x.d.praying === "Y" ? '<span class="tag">기도 중</span>' : ""}
+      <span class="meta" style="white-space:pre-wrap;font-size:15px;color:var(--ink2);margin-top:4px">${h(x.r ? x.r.prayer : "기도제목을 아직 적지 않았어요")}</span>
+      ${x.r ? `<span class="meta tn">${h(dShort(x.r.at))}</span>` : ""}
+    </span>${CHEV}</button></li>`).join("")}</ul>`;
+}
+function renderHome() {
+  const tabD = S.tab === "drivers";
+  const td = todos().slice(0, 3);
+  const nPray = S.drivers.filter(d => d.praying === "Y" || latestWith(d.id, "prayer")).length;
+  const pend = S.pending.length ? `<button class="pend" data-act="resume"><span style="flex:1">저장하지 않은 기록 <b class="tn">${S.pending.length}</b>개 · <span class="tn">${h(dShort(S.pending[0].createdAt))} ${h(dTime(S.pending[0].createdAt))}</span></span><b>이어서 ›</b></button>` : "";
+  app.innerHTML = `
+  <div class="page">
+    <div class="head">
+      <div class="date">${dToday()}</div>
+      <div class="row"><h1>전도 일지</h1><button class="sbtn" data-act="select">골라서 문자</button></div>
+    </div>
+    ${DEMO ? '<div class="demo">체험 모드예요. 서버 주소를 넣기 전이라 저장되지 않아요(설치 안내 5단계).</div>' : ""}
+    ${pend}
+    ${td.length ? `<div class="pad" style="padding-top:8px;padding-bottom:8px">
+      <div class="sec-t">다음 할 일 <em class="tn">${td.length}</em></div>
+      ${td.map(x => `<div class="todo"><button style="flex:1;min-width:0;text-align:left" data-open="${h(x.d.id)}"><div class="who">${h(displayName(x.d))}</div><div class="what">${h(x.m.next)}</div></button>
+        ${telOf(x.d) ? `<button class="sbtn acc" data-act="sms" data-driver="${h(x.d.id)}">문자</button>` : ""}</div>`).join("")}
+    </div><div class="band"></div>` : ""}
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="${tabD}" data-tab="drivers">기사님 <span class="tn">${S.drivers.length}</span></button>
+      <button role="tab" aria-selected="${!tabD}" data-tab="prayer">기도 <span class="tn">${nPray}</span></button>
+      ${DEMO ? "" : '<button data-act="reload" style="margin-left:auto;font-size:14px">새로고침</button>'}
+    </div>
+    ${tabD ? `<div class="pad" style="padding-top:12px;padding-bottom:4px"><input class="search" id="q" type="search" placeholder="이름·특징·내용으로 찾기" aria-label="찾기" value="${h(S.q)}"></div><div id="hl">${homeList()}</div>` : prayerList()}
+  </div>
+  ${dock()}`;
+  const qi = $("#q");
+  if (qi) qi.oninput = () => { S.q = qi.value; $("#hl").innerHTML = homeList(); }; // 입력칸은 두고 목록만 바꿈(한글 조합 유지)
+}
+
+function dock(driverId) {
+  return `<div class="dock"><div class="in">
+    <button class="btn sec" data-act="write" data-driver="${h(driverId || "")}">글로 쓰기</button>
+    <button class="btn pri" data-act="record" data-driver="${h(driverId || "")}"><span class="dot"></span>${driverId ? "이 기사님 기록" : "녹음으로 기록"}</button>
+  </div></div>`;
+}
+
+/* ───────────────── 화면: 기사님 ───────────────── */
+function renderDriver() {
+  const d = driverById(S.driverId);
+  if (!d) return go("home");
+  const rs = recsOf(d.id), ms = rs.filter(r => r.type !== "문자");
+  const tel = telOf(d);
+  const pr = latestWith(d.id, "prayer"), nx = latestWith(d.id, "next");
+  app.innerHTML = `
+  <div class="page">
+    <div class="nav flat"><button class="l" data-act="home">‹ 목록</button><span></span><button class="r" data-act="editDriver">편집</button></div>
+    <div class="dhead">
+      <h1>${h(displayName(d))}</h1>
+      ${d.traits ? `<div class="traits">${h(d.traits)}</div>` : ""}
+      <div class="meta tn">${tel ? h(d.phone) + " · " : "연락처 없음 · "}처음 ${h(dShort(d.createdAt))} · 만남 ${ms.length}</div>
+    </div>
+    <div class="trio">
+      <a class="b" href="tel:${h(tel)}" aria-disabled="${!tel}">전화</a>
+      <button class="b acc" data-act="sms" data-driver="${h(d.id)}" aria-disabled="${!tel}">문자</button>
+      <button class="b" data-act="shareDriver">공유</button>
+    </div>
+    <div class="band"></div>
+    <label class="swrow">기도 중<input class="sw" type="checkbox" role="switch" id="pray" ${d.praying === "Y" ? "checked" : ""}></label>
+    ${pr || nx ? `<div class="kv">
+      ${pr ? `<div class="k">기도제목</div><div class="v">${h(pr.prayer)}</div>` : ""}
+      ${nx ? `<div class="k">다음 할 일</div><div class="v">${h(nx.next)}</div>` : ""}
+    </div>` : ""}
+    <div class="band"></div>
+    <div class="pad sec-t" style="padding-top:20px;padding-bottom:4px">기록 <span class="tn">${rs.length}</span></div>
+    ${rs.length ? `<div class="recs">${rs.map(recHTML).join("")}</div>` : '<div class="empty">아직 기록이 없어요.</div>'}
+  </div>
+  ${dock(d.id)}`;
+  $("#pray").onchange = async e => {
+    const nd = { ...d, praying: e.target.checked ? "Y" : "" };
+    try { const j = await call("saveDriver", { driver: nd }); upsertLocal(S.drivers, j.driver); cacheSave(); toast(e.target.checked ? "기도 목록에 넣었어요" : "기도 중을 껐어요"); }
+    catch (err) { e.target.checked = !e.target.checked; toast(errText(err), 3500); }
+  };
+}
+
+function recHTML(r) {
+  const when = `<span class="when tn"><b>${h(dShort(r.at))}</b>${h(dTime(r.at))}</span>`;
+  if (r.type === "문자") {
+    return `<div class="msgrow">${when}<div class="bubble"><div class="k">보낸 문자</div><div class="v">${h(r.message)}</div></div>
+      <button class="x" data-act="delRec" data-id="${h(r.id)}" aria-label="이 문자 기록 지우기">지우기</button></div>`;
+  }
+  const F = (k, v) => (v || "").trim() ? `<div class="f"><div class="k">${k}</div><div class="v">${h(v)}</div></div>` : "";
+  return `<details class="rec"><summary>${when}
+      <span class="main"><span class="sum" style="display:block">${h(r.summary || "(요약 없음)")}</span>${r.route ? `<span class="route" style="display:block">${h(r.route)}</span>` : ""}</span>${CHEV}</summary>
+    <div class="more">
+      ${F("나눈 이야기", r.talk)}${F("반응", r.response)}${F("기도제목", r.prayer)}${F("다음 할 일", r.next)}${F("문자 초안", r.message)}${F("녹음 원문", r.transcript)}
+      <div class="acts"><button class="sbtn" data-act="editRec" data-id="${h(r.id)}">고치기</button><button class="sbtn" data-act="shareRec" data-id="${h(r.id)}">공유</button><button class="sbtn" style="color:var(--danger)" data-act="delRec" data-id="${h(r.id)}">지우기</button></div>
+    </div></details>`;
+}
+
+/* ───────────────── 화면: 기사님 정보 고치기 ───────────────── */
+function renderDriverEdit() {
+  const d = driverById(S.driverId); if (!d) return go("home");
+  app.innerHTML = `
+  <div class="page">
+    <div class="nav"><button class="l" data-act="backDriver">취소</button><span class="t">기사님 정보</span><button class="r go" data-act="saveDriverEdit">저장</button></div>
+    <div class="form">
+      <label class="fl">이름<input class="in-f" id="dn" value="${h(d.name)}" autocomplete="off"></label>
+      <label class="fl">연락처<input class="in-f tn" id="dp" type="tel" inputmode="tel" value="${h(d.phone)}" autocomplete="off"></label>
+      <label class="fl">특징<input class="in-f" id="dt" value="${h(d.traits)}" placeholder="나이대, 차, 회사 등 다시 알아볼 단서"></label>
+    </div>
+  </div>
+  <div class="dock"><div class="in"><button class="btn pri" data-act="saveDriverEdit">저장</button></div></div>`;
+}
+
+/* ───────────────── 화면: 기록 쓰기 ───────────────── */
+const FIELDS = [
+  ["summary", "한 줄 요약", "이 만남을 한 줄로", 1],
+  ["talk", "나눈 이야기", "", 3],
+  ["response", "반응", "", 2],
+  ["prayer", "기도제목", "", 2],
+  ["next", "다음 할 일", "연락, 약속, 전해 드릴 것", 1],
+  ["message", "문자 초안", "기사님께 보낼 안부 문자", 2],
+];
+
+function newEditor({ pendingId = null, driverId = "", record = null, audio = false, seconds = 0 }) {
+  const base = record ? { ...record } : { at: nowStr(), route: "", summary: "", talk: "", response: "", prayer: "", next: "", message: "", transcript: "" };
+  return {
+    pendingId, audio, seconds, record: base, editing: !!record,
+    driverMode: driverId || (record && record.driverId) ? "pick" : "new",
+    driverId: driverId || (record && record.driverId) || "",
+    nd: { name: "", phone: "", traits: "" }, pickQ: "", showRaw: false,
+    status: audio ? "busy" : "", error: "",
+  };
+}
+
+function renderEditor() {
+  const E = S.ed; if (!E) return go("home");
+  const R = E.record;
+  const picked = E.driverId && driverById(E.driverId);
+  let driverBox;
+  if (E.editing && picked) {
+    driverBox = `<div class="picked"><b>${h(displayName(picked))}</b></div>`;
+  } else {
+    driverBox = `<div class="segc" role="tablist">
+        <button role="tab" aria-selected="${E.driverMode === "new"}" data-dmode="new">처음 만난 기사님</button>
+        <button role="tab" aria-selected="${E.driverMode === "pick"}" data-dmode="pick">전에 만난 기사님</button>
+      </div>
+      ${E.driverMode === "new" ? `
+        <div class="two" style="margin-top:16px">
+          <label class="fl">이름<input class="in-f" data-nd="name" value="${h(E.nd.name)}" autocomplete="off" placeholder="모르면 비워 두기" id="nn"></label>
+          <label class="fl">연락처<input class="in-f tn" data-nd="phone" type="tel" inputmode="tel" value="${h(E.nd.phone)}" autocomplete="off" id="np"></label>
+        </div>
+        <label class="fl" style="margin-top:14px">특징<input class="in-f" data-nd="traits" value="${h(E.nd.traits)}" placeholder="나이대, 차, 회사 등" id="nt"></label>`
+      : picked ? `<div class="picked"><b>${h(displayName(picked))}</b><button class="sbtn" data-act="unpick" style="background:#fff">바꾸기</button></div>`
+      : `<input class="search" id="pq" type="search" placeholder="이름·특징으로 찾기" aria-label="기사님 찾기" value="${h(E.pickQ)}" style="margin-top:14px">
+         <ul class="picks" id="picks">${picksHTML(E)}</ul>`}`;
+  }
+  const head = E.editing ? `${h(dFull(R.at))} 기록`
+    : `${h(dFull(R.at))} ${h(dTime(R.at))}${E.audio ? ` · 녹음 ${Math.floor(E.seconds / 60)}:${pad(E.seconds % 60)}` : ""}`;
+  const st = E.status === "busy" ? `<div class="status">받아 적는 중이에요. 그동안 이름·연락처를 적어 두세요.<div class="prog"><i></i></div></div>`
+    : E.status === "error" ? `<div class="status err">${h(E.error)}<button data-act="retry">다시 받아 적기</button></div>`
+    : E.status === "done" ? `<div class="status">녹음을 받아 적어 칸을 채웠어요. 다른 곳만 고치세요.</div>` : "";
+
+  app.innerHTML = `
+  <div class="page">
+    <div class="nav"><button class="l" data-act="later">‹ ${E.editing ? "취소" : "나중에"}</button><span class="t">${E.editing ? "기록 고치기" : "새 기록"}</span><button class="r go" data-act="saveRec">저장</button></div>
+    <div class="meta-line"><span class="tn">${head}</span>${st}</div>
+    <div class="band"></div>
+    <div class="form">
+      <div class="sec-t">기사님</div>
+      <div>${driverBox}</div>
+    </div>
+    <div class="band"></div>
+    <div class="form">
+      <div class="sec-t">이번 만남</div>
+      <label class="fl">일시<input class="in-f" id="at" type="datetime-local" value="${h(toLocalInput(R.at))}"></label>
+      <label class="fl">구간<input class="in-f" data-f="route" value="${h(R.route)}" placeholder="출발 → 도착"></label>
+      ${FIELDS.map(([k, label, ph, rows]) => `<label class="fl">${label}<textarea class="in-f" id="f_${k}" data-f="${k}" placeholder="${h(ph)}" rows="${rows}">${h(R[k])}</textarea></label>`).join("")}
+    </div>
+    <div class="band"></div>
+    <button class="linerow" data-act="raw"><span>녹음 원문 ${E.showRaw ? "접기" : "보기"}</span>${E.showRaw ? "" : CHEV}</button>
+    ${E.showRaw ? `<div class="form" style="padding-top:12px"><textarea class="in-f" id="f_transcript" data-f="transcript" rows="5" aria-label="녹음 원문">${h(R.transcript)}</textarea></div>` : ""}
+    ${E.editing ? "" : '<button class="linerow danger" data-act="discard"><span>이 기록 버리기</span></button>'}
+  </div>
+  <div class="dock"><div class="in"><button class="btn pri" data-act="saveRec">저장</button></div></div>`;
+  app.querySelectorAll("textarea").forEach(grow);
+  const pq = $("#pq");
+  if (pq) pq.oninput = () => { E.pickQ = pq.value; $("#picks").innerHTML = picksHTML(E); };
+}
+
+function picksHTML(E) {
+  const q = E.pickQ.trim();
+  const matches = S.drivers.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a)))
+    .filter(d => !q || [d.name, d.phone, d.traits].join(" ").includes(q)).slice(0, 30);
+  return matches.map(d => `<li><button data-pick="${h(d.id)}"><span style="flex:1;min-width:0"><b style="font-weight:600">${h(displayName(d))}</b><span class="sub" style="display:block;font-size:13px">${h(d.traits || "")}</span></span><span class="sub tn" style="font-size:13px">${h(dShort(lastAt(d)))}</span></button></li>`).join("")
+    || '<li class="sub" style="padding:12px 0">찾은 기사님이 없어요.</li>';
+}
+
+function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+
+// 입력할 때마다 편집 상태에 담고, 이 폰에도 잠시 남겨 둠
+let draftTimer = 0;
+app.addEventListener("input", e => {
+  const t = e.target;
+  if (S.view === "editor" && S.ed) {
+    if (t.dataset.f) S.ed.record[t.dataset.f] = t.value;
+    if (t.dataset.nd) S.ed.nd[t.dataset.nd] = t.value;
+    if (t.id === "at") S.ed.record.at = fromLocalInput(t.value);
+    if (t.tagName === "TEXTAREA") grow(t);
+    clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 600);
+  }
+  if (S.view === "compose" && t.id === "gtext") { S.group.text = t.value; grow(t); $("#pvs").innerHTML = previewHTML(); }
+});
+async function saveDraft() {
+  const E = S.ed; if (!E || !E.pendingId) return;
+  try { const p = await Pending.get(E.pendingId); if (p) { p.draft = { record: E.record, nd: E.nd, driverId: E.driverId, driverMode: E.driverMode }; await Pending.put(p); } } catch (e) {}
+}
+
+function fillFromResult(E, res) {
+  ["route", "summary", "talk", "response", "prayer", "next", "message", "transcript"].forEach(k => {
+    if (res[k] && !(E.record[k] || "").trim()) E.record[k] = res[k];
+  });
+  if (res.traits && E.driverMode === "new" && !E.nd.traits.trim()) E.nd.traits = res.traits;
+}
+
+async function runTranscribe(pid) {
+  const p = await Pending.get(pid); if (!p || !p.audio) return;
+  const mine = () => S.view === "editor" && S.ed && S.ed.pendingId === pid;
+  if (mine()) { S.ed.status = "busy"; renderEditor(); }
+  try {
+    const b64 = await abToBase64(p.audio);
+    const j = await call("transcribe", { audio: b64, mime: "audio/wav" });
+    const fresh = await Pending.get(pid);
+    if (fresh) { fresh.result = j.result; await Pending.put(fresh); }
+    if (mine()) { fillFromResult(S.ed, j.result); S.ed.status = "done"; renderEditor(); await saveDraft(); }
+  } catch (err) {
+    if (mine()) { S.ed.status = "error"; S.ed.error = errText(err); renderEditor(); }
+  }
+}
+
+async function saveRecord() {
+  const E = S.ed; const R = E.record;
+  const at = $("#at"); if (at) R.at = fromLocalInput(at.value);
+  let newDriver = null;
+  if (!E.editing && E.driverMode === "new") {
+    newDriver = { name: E.nd.name.trim(), phone: E.nd.phone.trim(), traits: E.nd.traits.trim(), praying: (R.prayer || "").trim() ? "Y" : "" };
+  } else if (!E.driverId) { toast("전에 만난 기사님을 골라 주세요"); return; }
+  const empty = !["summary", "talk", "response", "prayer", "next", "message", "transcript", "route"].some(k => (R[k] || "").trim());
+  if (empty && !confirm("내용이 비어 있어요. 그래도 저장할까요?")) return;
+  const btns = app.querySelectorAll('[data-act="saveRec"]'); btns.forEach(b => (b.disabled = true));
+  const big = $(".dock [data-act=saveRec]"); if (big) big.textContent = "저장하는 중…";
+  try {
+    const rec = { ...R, type: R.type || "만남" };
+    if (!newDriver) rec.driverId = E.driverId;
+    const j = await call("saveRecord", { record: rec, driver: newDriver });
+    if (j.driver) upsertLocal(S.drivers, j.driver);
+    upsertLocal(S.records, j.record);
+    cacheSave();
+    if (E.pendingId) await Pending.del(E.pendingId);
+    S.ed = null;
+    toast("저장했어요");
+    go("driver", { driverId: j.record.driverId });
+  } catch (err) {
+    btns.forEach(b => (b.disabled = false)); if (big) big.textContent = "저장";
+    toast(errText(err) + (E.pendingId ? " 이 폰에는 남아 있어요." : ""), 4000);
+  }
+}
+
+/* ───────────────── 녹음 화면 ───────────────── */
+async function startRecording(driverId) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("이 브라우저는 녹음을 지원하지 않아요. 사파리로 열어 주세요.", 4000); return; }
+  const d = driverId && driverById(driverId);
+  const ov = document.createElement("div");
+  ov.className = "recview";
+  ov.innerHTML = `
+    <div class="who">${d ? h(displayName(d)) + " · " : ""}녹음 중</div>
+    <div class="time tn" id="rt">0:00</div>
+    <div class="lim" id="rl">5:00까지 녹음돼요</div>
+    <div class="meter" aria-hidden="true"><i id="rm"></i></div>
+    <div class="say">말할 것</div>
+    <ol><li><span>1</span>어디서 어디까지</li><li><span>2</span>나눈 이야기</li><li><span>3</span>기사님 반응</li><li><span>4</span>기도제목</li><li><span>5</span>다음에 할 일</li></ol>
+    <div class="note">이름·연락처·차 번호는 말하지 마세요. 다음 화면에서 적어요. 녹음하는 동안 화면을 켜 두세요.</div>
+    <button class="stop" id="rs"><i></i>끝내기</button>
+    <button class="cancel" id="rc">취소</button>`;
+  document.body.appendChild(ov);
+  try { await Rec.start(); }
+  catch (err) {
+    ov.remove();
+    toast(/NotAllowed|Permission/i.test(err.name + err.message) ? "마이크가 막혀 있어요. 설정 → 사파리 → 마이크에서 허용해 주세요." : "마이크를 열지 못했어요: " + err.message, 5000);
+    return;
+  }
+  const t0 = Date.now();
+  let done = false;
+  const tick = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $("#rt").textContent = `${Math.floor(s / 60)}:${pad(s % 60)}`;
+    $("#rm").style.width = Math.min(100, Math.round(Rec.level * 400)) + "%";
+    const rl = $("#rl");
+    if (s >= MAX_SEC - 60) { rl.textContent = `${MAX_SEC - s}초 남았어요`; rl.className = "lim warn"; }
+    if (s >= MAX_SEC) finish();
+  }, 100);
+  async function finish(cancel = false) {
+    if (done) return; done = true; clearInterval(tick);
+    const out = await Rec.stop();
+    ov.remove();
+    if (cancel || !out) return;
+    if (out.seconds < 2) { toast("녹음이 너무 짧아요"); return; }
+    const p = { id: "p" + Date.now(), createdAt: nowStr(), audio: out.wav, seconds: Math.round(out.seconds), driverId: driverId || "", result: null, draft: null };
+    try { await Pending.put(p); } catch (e) { toast("이 폰에 녹음을 보관하지 못했어요. 저장 전까지 이 화면을 닫지 마세요.", 4000); }
+    S.ed = newEditor({ pendingId: p.id, driverId: driverId || "", audio: true, seconds: p.seconds });
+    go("editor");
+    runTranscribeMem(p);
+  }
+  $("#rs").onclick = () => finish(false);
+  $("#rc").onclick = () => { if (confirm("녹음을 버릴까요?")) finish(true); };
+}
+
+// IndexedDB 보관이 실패해도 받아 적기는 되게
+async function runTranscribeMem(p) {
+  const inDb = await Pending.get(p.id).catch(() => null);
+  if (inDb) return runTranscribe(p.id);
+  const E = S.ed;
+  try { const j = await call("transcribe", { audio: await abToBase64(p.audio), mime: "audio/wav" }); fillFromResult(E, j.result); E.status = "done"; }
+  catch (err) { E.status = "error"; E.error = errText(err); }
+  if (S.ed === E && S.view === "editor") renderEditor();
+}
+
+async function resumePending() {
+  await refreshPending();
+  const p = S.pending[0]; if (!p) return;
+  S.ed = newEditor({ pendingId: p.id, driverId: p.driverId, audio: !!p.audio, seconds: p.seconds || 0 });
+  if (p.draft) { Object.assign(S.ed.record, p.draft.record); Object.assign(S.ed.nd, p.draft.nd); S.ed.driverId = p.draft.driverId; S.ed.driverMode = p.draft.driverMode; }
+  if (p.result) { fillFromResult(S.ed, p.result); S.ed.status = "done"; }
+  else if (!p.audio) S.ed.status = "";
+  S.ed.record.at = S.ed.record.at || p.createdAt;
+  go("editor");
+  if (p.audio && !p.result) runTranscribe(p.id);
+}
+
+async function startWriting(driverId) {
+  const p = { id: "p" + Date.now(), createdAt: nowStr(), audio: null, driverId: driverId || "", result: null, draft: null };
+  try { await Pending.put(p); } catch (e) {}
+  S.ed = newEditor({ pendingId: p.id, driverId: driverId || "" });
+  go("editor");
+}
+
+/* ───────────────── 문자 한 분께 ───────────────── */
+// 문자 앱 열기(시험 때는 바꿔 끼울 수 있게 한 곳에서)
+window.__nav = window.__nav || (url => { location.href = url; });
+function smsHref(tel, text) { return `sms:${tel}${text ? (isIOS ? "&" : "?") + "body=" + encodeURIComponent(text) : ""}`; }
+async function logSms(driverId, text) {
+  const j = await call("saveRecord", { record: { driverId, type: "문자", at: nowStr(), message: text } });
+  upsertLocal(S.records, j.record); cacheSave();
+}
+function openSms(driverId) {
+  const d = driverById(driverId); if (!d || !telOf(d)) return;
+  const last = latestWith(d.id, "message");
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-label="문자 쓰기"><div class="in">
+    <h3>${h(displayName(d))}께 문자</h3>
+    <div class="sub tn" style="font-size:14px">${h(d.phone)}</div>
+    <textarea class="in-f" id="smsT" rows="4" style="margin-top:14px" aria-label="문자 내용">${h(last ? last.message : "")}</textarea>
+    <div class="sub" style="font-size:13px;margin-top:8px">'문자 앱 열기'를 누르면 이 내용이 기록에 남아요. 카톡으로 보낼 때는 '복사'.</div>
+    <div class="row2"><button class="btn sec" id="smsC">복사</button><button class="btn pri" id="smsGo">문자 앱 열기</button></div>
+    <button id="smsX" style="display:block;width:100%;height:44px;margin-top:6px;font-size:15px;color:var(--sub2)">닫기</button>
+  </div></div>`;
+  document.body.appendChild(bg);
+  const ta = $("#smsT", bg); grow(ta); ta.oninput = () => grow(ta);
+  const close = () => bg.remove();
+  bg.onclick = e => { if (e.target === bg) close(); };
+  $("#smsX", bg).onclick = close;
+  $("#smsC", bg).onclick = async () => { await copyText(ta.value); toast("복사했어요"); };
+  $("#smsGo", bg).onclick = async () => {
+    const text = ta.value.trim();
+    const b = $("#smsGo", bg); b.disabled = true; b.textContent = "기록하는 중…";
+    if (text) { try { await logSms(d.id, text); } catch (err) { toast("기록은 못 남겼어요: " + errText(err), 3500); } }
+    close(); render();
+    window.__nav(smsHref(telOf(d), text));
+  };
+}
+
+/* ───────────────── 단체 문자: 고르기 → 쓰기 → 한 분씩 ───────────────── */
+function renderSelect() {
+  const G = S.group || (S.group = { ids: [], text: "", queue: [], i: 0 });
+  const list = S.drivers.slice().sort((a, b) => (b.praying === "Y") - (a.praying === "Y") || lastAt(b).localeCompare(lastAt(a)));
+  app.innerHTML = `
+  <div class="page">
+    <div class="nav"><button class="l" data-act="groupCancel">취소</button><span class="t">기사님 고르기</span><button class="r" data-act="pickPraying">기도 중 모두</button></div>
+    <div class="pad sub" style="padding-top:16px;padding-bottom:8px;font-size:14px">같은 글을 한 분씩 따로 보내요. 기사님끼리 번호는 보이지 않아요.</div>
+    <div class="pad">${list.map(d => {
+      const ok = !!telOf(d);
+      return `<label class="sel${ok ? "" : " off"}"><input class="ck" type="checkbox" data-gid="${h(d.id)}" ${G.ids.includes(d.id) ? "checked" : ""} ${ok ? "" : "disabled"}>
+        <span style="flex:1;min-width:0"><span class="n">${h(displayName(d))}</span><span class="m tn">${ok ? (d.praying === "Y" ? "기도 중 · " : "") + "마지막 " + h(dShort(lastAt(d))) : "연락처가 없어 고를 수 없어요"}</span></span></label>`;
+    }).join("") || '<div class="empty">기사님이 아직 없어요.</div>'}</div>
+  </div>
+  <div class="dock"><div class="in"><button class="btn pri" data-act="toCompose" ${G.ids.length ? "" : "disabled"}>${G.ids.length ? `${G.ids.length}명에게 문자 쓰기` : "기사님을 골라 주세요"}</button></div></div>`;
+}
+
+const fillName = (text, d) => text.replace(/\{이름\}\s?/g, d && d.name ? d.name + " " : "").replace(/^\s+/, "");
+function previewHTML() {
+  const G = S.group;
+  return G.ids.map(id => driverById(id)).filter(Boolean).map(d => `<div class="pv"><div class="to tn">${h(displayName(d))} · ${h(d.phone)}</div><div class="tx">${h(fillName(G.text, d) || "(내용 없음)")}</div></div>`).join("");
+}
+function renderCompose() {
+  const G = S.group; if (!G || !G.ids.length) return go("select");
+  const names = G.ids.map(id => driverById(id)).filter(Boolean).map(d => d.name || "이름 모름");
+  if (!G.text) G.text = "{이름} 기사님, ";
+  app.innerHTML = `
+  <div class="page">
+    <div class="nav"><button class="l" data-act="select">‹ 고르기</button><span class="t">문자 쓰기</span><span></span></div>
+    <div class="form" style="gap:10px">
+      <div class="sub" style="font-size:14px">받는 분 ${names.length}명 · ${h(names.join(", "))}</div>
+      <textarea class="in-f" id="gtext" rows="4" aria-label="보낼 글">${h(G.text)}</textarea>
+      <div style="display:flex;gap:8px"><button class="sbtn" data-act="insName">이름 넣기</button><button class="sbtn" data-act="lastSms">지난 문자 불러오기</button></div>
+      <div class="sub" style="font-size:13px">{이름} 자리에 기사님 이름이 들어가요. 이름을 모르는 분은 '기사님'으로 시작해요.</div>
+    </div>
+    <div class="band"></div>
+    <div class="pad" style="padding-top:20px"><div class="sec-t">미리 보기</div><div id="pvs">${previewHTML()}</div></div>
+  </div>
+  <div class="dock"><div class="in" style="display:block"><p class="note">문자 앱이 한 분씩 열려요. 보내고 돌아오면 다음 분으로 넘어가 있어요.</p><button class="btn pri" style="width:100%" data-act="startSend">한 분씩 보내기</button></div></div>`;
+  grow($("#gtext"));
+}
+function renderSending() {
+  const G = S.group; if (!G || !G.queue.length) return go("home");
+  const total = G.queue.length, i = G.i, done = i >= total;
+  const cur = !done && driverById(G.queue[i].id);
+  const sent = G.queue.filter(q => q.status === "sent").length;
+  const rows = G.queue.map((q, k) => {
+    const d = driverById(q.id);
+    const st = q.status === "sent" ? '<span class="st ok">보냄</span>' : q.status === "skip" ? '<span class="st skip">건너뜀</span>' : k === i ? '<span class="st now">지금</span>' : '<span class="sub" style="font-size:13px">다음</span>';
+    return `<div class="qrow"${k === i ? ' style="font-weight:600"' : ""}><span>${h(displayName(d))}</span>${st}</div>`;
+  }).join("");
+  app.innerHTML = `
+  <div class="page">
+    <div class="nav flat"><button class="l" data-act="groupStop">${done ? "닫기" : "그만 보내기"}</button><span class="t tn" style="font-size:15px;color:var(--sub2)">${Math.min(i + 1, total)} / ${total}</span><span></span></div>
+    <div class="progress" aria-hidden="true"><i style="width:${Math.round(Math.min(i, total) / total * 100)}%"></i></div>
+    ${done ? `<div class="sendhead"><div class="lbl">다 보냈어요</div><h1>${sent}분께 보냈어요</h1><div class="sub" style="margin-top:4px">보낸 문자는 기사님마다 기록에 남았어요.</div></div>`
+    : `<div class="sendhead"><div class="lbl">이번에 보낼 분</div><h1>${h(displayName(cur))}</h1><div class="sub tn" style="margin-top:4px">${h(cur.phone)}</div>
+       <div class="say-bubble">${h(fillName(G.text, cur))}</div></div>`}
+    <div class="band"></div>
+    <div class="pad" style="padding-top:8px">${rows}</div>
+  </div>
+  <div class="dock"><div class="in">${done ? '<button class="btn pri" data-act="groupStop">처음으로</button>'
+    : '<button class="btn sec" data-act="skipOne">건너뛰기</button><button class="btn pri" data-act="sendOne">문자 앱 열기</button>'}</div></div>`;
+}
+async function sendOne(btn) {
+  const G = S.group, q = G.queue[G.i], d = driverById(q.id);
+  const text = fillName(G.text, d).trim();
+  btn.disabled = true; btn.textContent = "기록하는 중…";
+  try { await logSms(d.id, text); } catch (err) { toast("기록은 못 남겼어요: " + errText(err), 3500); }
+  q.status = "sent"; G.i++;
+  renderSending(); // 돌아오면 다음 분이 보이게 먼저 넘겨 둠
+  window.__nav(smsHref(telOf(d), text));
+}
+
+/* ───────────────── 공유용 글 (연락처는 넣지 않음, 이름은 가림) ───────────────── */
+function recText(r, d) {
+  const L = [];
+  L.push(`[택시 전도 · ${dFull(r.at)}]`);
+  L.push(maskName(d) + (d && d.traits ? ` (${d.traits})` : ""));
+  if (r.route) L.push("구간: " + r.route);
+  const add = (k, v) => { v = (v || "").trim(); if (v) L.push("", k, v); };
+  add("나눈 이야기", r.talk); add("반응", r.response); add("기도제목", r.prayer);
+  return L.join("\n");
+}
+async function shareText(text) {
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  await copyText(text); toast("복사했어요");
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+}
+
+/* ───────────────── 버튼 처리 ───────────────── */
+app.addEventListener("change", e => {
+  const t = e.target;
+  if (S.view === "select" && t.dataset.gid) {
+    const G = S.group;
+    G.ids = t.checked ? G.ids.concat(t.dataset.gid) : G.ids.filter(x => x !== t.dataset.gid);
+    const b = $(".dock [data-act=toCompose]");
+    b.disabled = !G.ids.length; b.textContent = G.ids.length ? `${G.ids.length}명에게 문자 쓰기` : "기사님을 골라 주세요";
+  }
+});
+
+document.addEventListener("click", async e => {
+  const el = e.target.closest("[data-act],[data-open],[data-tab],[data-dmode],[data-pick]");
+  if (!el || !app.contains(el)) return;
+  if (el.getAttribute("aria-disabled") === "true") return;
+  if (el.dataset.open) return go("driver", { driverId: el.dataset.open });
+  if (el.dataset.tab) return go("home", { tab: el.dataset.tab });
+  if (el.dataset.dmode) { S.ed.driverMode = el.dataset.dmode; if (el.dataset.dmode === "new") S.ed.driverId = ""; return renderEditor(); }
+  if (el.dataset.pick) { S.ed.driverId = el.dataset.pick; S.ed.driverMode = "pick"; saveDraft(); return renderEditor(); }
+  const act = el.dataset.act;
+  const rec = el.dataset.id && S.records.find(r => r.id === el.dataset.id);
+  switch (act) {
+    case "home": return go("home");
+    case "reload":
+      el.textContent = "불러오는 중…";
+      try { await loadAll(); toast("새로 불러왔어요"); } catch (err) { toast(errText(err), 3500); }
+      return renderHome();
+    case "record": return startRecording(el.dataset.driver);
+    case "write": return startWriting(el.dataset.driver);
+    case "resume": return resumePending();
+    case "retry": return S.ed && S.ed.pendingId && runTranscribe(S.ed.pendingId);
+    case "unpick": S.ed.driverId = ""; S.ed.driverMode = "pick"; return renderEditor();
+    case "raw": S.ed.showRaw = !S.ed.showRaw; return renderEditor();
+    case "saveRec": return saveRecord();
+    case "later": {
+      const E = S.ed; await saveDraft(); S.ed = null;
+      if (E && E.editing) return go("driver", { driverId: E.record.driverId });
+      const blank = E && !E.audio && !Object.values(E.record).concat(Object.values(E.nd)).some(v => v && v !== E.record.at && String(v).trim());
+      if (blank) { await Pending.del(E.pendingId).catch(() => {}); return go("home"); }
+      toast("목록 위에 남겨 뒀어요"); return go("home");
+    }
+    case "discard":
+      if (!confirm("이 기록을 버릴까요? 녹음도 지워져요.")) return;
+      if (S.ed.pendingId) await Pending.del(S.ed.pendingId).catch(() => {});
+      S.ed = null; return go("home");
+    case "editDriver": return go("driverEdit");
+    case "backDriver": return go("driver");
+    case "saveDriverEdit": {
+      const d = { ...driverById(S.driverId), name: $("#dn").value.trim(), phone: $("#dp").value.trim(), traits: $("#dt").value.trim() };
+      app.querySelectorAll("[data-act=saveDriverEdit]").forEach(b => (b.disabled = true));
+      try { const j = await call("saveDriver", { driver: d }); upsertLocal(S.drivers, j.driver); cacheSave(); return go("driver"); }
+      catch (err) { app.querySelectorAll("[data-act=saveDriverEdit]").forEach(b => (b.disabled = false)); return toast(errText(err), 3500); }
+    }
+    case "sms": return openSms(el.dataset.driver);
+    case "editRec": S.ed = newEditor({ record: rec }); return go("editor");
+    case "delRec":
+      if (!rec || !confirm("이 기록을 지울까요? 시트에서도 지워져요.")) return;
+      try { await call("deleteRecord", { id: rec.id }); S.records = S.records.filter(r => r.id !== rec.id); cacheSave(); renderDriver(); toast("지웠어요"); }
+      catch (err) { toast(errText(err), 3500); }
+      return;
+    case "shareRec": return shareText(recText(rec, driverById(rec.driverId)));
+    case "shareDriver": {
+      const d = driverById(S.driverId);
+      const rs = meetsOf(d.id).reverse();
+      return shareText(rs.map(r => recText(r, d)).join("\n\n───\n\n") || maskName(d));
+    }
+    case "sharePrayer": {
+      const items = S.drivers.map(d => ({ d, r: latestWith(d.id, "prayer") })).filter(x => x.r);
+      const text = "[택시 전도 기도제목 · " + dFull(nowStr()) + "]\n\n" + items.map(x => `${maskName(x.d)} (${dShort(x.r.at)})\n${x.r.prayer.trim()}`).join("\n\n");
+      return shareText(text);
+    }
+    // 단체 문자
+    case "select": if (!S.group || S.group.queue.length) S.group = { ids: [], text: "", queue: [], i: 0 }; return go("select");
+    case "groupCancel": S.group = null; return go("home");
+    case "pickPraying": {
+      const ids = S.drivers.filter(d => d.praying === "Y" && telOf(d)).map(d => d.id);
+      S.group.ids = Array.from(new Set(S.group.ids.concat(ids))); return renderSelect();
+    }
+    case "toCompose": return go("compose");
+    case "insName": {
+      const ta = $("#gtext"), p = ta.selectionStart ?? ta.value.length;
+      ta.value = ta.value.slice(0, p) + "{이름}" + ta.value.slice(ta.selectionEnd ?? p);
+      ta.focus(); ta.setSelectionRange(p + 4, p + 4);
+      S.group.text = ta.value; $("#pvs").innerHTML = previewHTML(); return;
+    }
+    case "lastSms": {
+      const m = S.records.filter(r => r.type === "문자" && (r.message || "").trim()).sort((a, b) => (b.at || "").localeCompare(a.at || ""))[0];
+      if (!m) return toast("보낸 문자가 아직 없어요");
+      const d = driverById(m.driverId);
+      let t = m.message;
+      if (d && d.name) t = t.split(d.name).join("{이름}"); // 그분 이름은 {이름}으로 되돌림
+      S.group.text = t; $("#gtext").value = t; grow($("#gtext")); $("#pvs").innerHTML = previewHTML(); return;
+    }
+    case "startSend": {
+      const G = S.group;
+      if (!fillName(G.text, null).replace(/기사님,?\s*$/, "").trim()) return toast("보낼 글을 써 주세요");
+      G.queue = G.ids.filter(id => driverById(id)).map(id => ({ id, status: "" })); G.i = 0;
+      return go("sending");
+    }
+    case "sendOne": return sendOne(el);
+    case "skipOne": S.group.queue[S.group.i].status = "skip"; S.group.i++; return renderSending();
+    case "groupStop":
+      if (S.group && S.group.i < S.group.queue.length && !confirm("남은 분께는 보내지 않고 멈출까요?")) return;
+      S.group = null; return go("home");
+  }
+});
+
+/* ───────────────── 시작 ───────────────── */
+(async function boot() {
+  if (DEMO) { S.pin = "demo"; await loadAll().catch(() => {}); return go("home"); }
+  if (S.pin && cacheLoad()) {
+    go("home");
+    loadAll().then(() => { if (S.view === "home") renderHome(); else if (S.view === "driver") renderDriver(); })
+      .catch(err => { if (/bad_pin/.test(err.message)) { localStorage.removeItem("jd_pin"); S.pin = ""; renderLock("PIN이 바뀌었어요. 다시 넣어 주세요."); } });
+  } else if (S.pin) {
+    try { await loadAll(); go("home"); } catch (err) { renderLock(errText(err)); }
+  } else renderLock();
+})();
+</script>
+</body>
+</html>
